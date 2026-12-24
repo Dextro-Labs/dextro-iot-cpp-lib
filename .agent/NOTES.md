@@ -34,6 +34,17 @@
 - dextroLib (dextro-infra, privado) não está acessível: não sei que gancho ela
   dá para um estágio depois do build.
 
+## Estado (2ª rodada)
+- libcurl de desenvolvimento: `.deb` da mesma versão extraído em /tmp
+  (`curl` do pool deb.debian.org, `dpkg-deb -x`, refazer o link libcurl.so
+  para o .so.4 do sistema, `export CMAKE_PREFIX_PATH=/tmp/curldev/root/usr`
+  também no shell do ctest). Com OTA=ON: 212/212 no ctest (inclui
+  dextro_iot_package compilando e linkando dextro::iot-ota);
+  scripts/pacote.sh gera dextro-iot-cpp-lib-2.0.0-Linux-x86_64.tar.gz, com
+  0 .cpp e src/, e o sha256 confere; consumidor contra o tarball extraído
+  compila.
+- Jenkinsfile continua sem o estágio: dextroLib inacessível (pergunta ao Marcos).
+
 ## Estado (fim da 1ª rodada)
 - Feito e commitado: passos 1–5 e README. Rule em .claude/rules/alvo-exportado.md.
 - Verificado com OTA=OFF: 156/156 no ctest (inclui dextro_iot_package, que
