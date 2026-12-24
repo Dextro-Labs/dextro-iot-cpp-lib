@@ -8,6 +8,8 @@ if(NOT GTest_FOUND)
         GIT_REPOSITORY https://github.com/google/googletest.git
         GIT_TAG v1.14.0)
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+    # O GoogleTest não vai para o prefixo nem para o pacote da lib.
+    set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(googletest)
 endif()
 include(GoogleTest)
@@ -53,3 +55,17 @@ target_compile_definitions(dextro_iot_tests PRIVATE
     DEXTRO_IOT_TEST_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 
 gtest_discover_tests(dextro_iot_tests DISCOVERY_TIMEOUT 60)
+
+# O pacote binário: install num prefixo vazio, o projeto de tests/package
+# contra ele e o tarball do CPack sem fonte. Com o OTA desligado, o teste é o
+# contrário: o find_package(... COMPONENTS ota) tem que falhar dizendo o porquê.
+add_test(NAME dextro_iot_package
+    COMMAND ${CMAKE_COMMAND}
+        -DBUILD_DIR=${PROJECT_BINARY_DIR}
+        -DSOURCE_DIR=${PROJECT_SOURCE_DIR}
+        -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/package
+        -DVERSAO=${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+        -DWITH_OTA=${DEXTRO_IOT_WITH_OTA}
+        -DGENERATOR=${CMAKE_GENERATOR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/package/consumo.cmake)
+set_tests_properties(dextro_iot_package PROPERTIES TIMEOUT 600)
