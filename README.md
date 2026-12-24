@@ -92,6 +92,40 @@ target_link_libraries(meu-daemon PRIVATE dextro::iot)
 target_link_libraries(meu-agente-ota PRIVATE dextro::iot-ota)   # inclui dextro::iot
 ```
 
+## Consumir como pacote
+
+Para quem não recebe o fonte (a imagem do thin client): o tarball
+`dextro-iot-cpp-lib-<versão>-<sistema>-<processador>.tar.gz` traz `lib/`
+(as `.a`), `include/` (os headers da lib e o nlohmann embutido, quando o build
+não achou o do sistema) e `lib/cmake/dextro-iot/`, com o `.sha256` ao lado.
+
+```bash
+scripts/pacote.sh                                         # pacote do host
+scripts/pacote.sh /opt/sdk/environment-setup-cortexa53-poky-linux   # da placa, pelo SDK Yocto
+```
+
+O pacote sai sempre com o OTA ligado. Quem consome extrai num prefixo e aponta
+o `CMAKE_PREFIX_PATH` para ele:
+
+```cmake
+find_package(dextro-iot 2.0 CONFIG REQUIRED COMPONENTS ota)
+target_link_libraries(meu-daemon PRIVATE dextro::iot)
+target_link_libraries(meu-agente-ota PRIVATE dextro::iot-ota)   # inclui dextro::iot
+```
+
+```bash
+cmake -S . -B build -DCMAKE_PREFIX_PATH=/opt/dextro-iot
+```
+
+- **Alvos:** `dextro::iot` e `dextro::iot-ota`, os mesmos do uso por subdiretório.
+- **Componentes:** `ota`. Pedido com `REQUIRED` num pacote gerado com
+  `DEXTRO_IOT_WITH_OTA=OFF`, o `find_package` falha dizendo isso.
+- **Versão:** compatível dentro do mesmo `major.minor` (`SameMinorVersion`); a
+  fonte é o `project(... VERSION)` do `CMakeLists.txt`.
+- **Dependências:** as libs são estáticas, então quem consome precisa de
+  OpenSSL 3, pthreads e, com `ota`, da libcurl. O config as procura
+  (`find_dependency`).
+
 ## Uso
 
 Uma thread, um laço: `tick()` de cada peça e `poll()` no descritor do
