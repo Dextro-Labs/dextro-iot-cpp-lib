@@ -1,0 +1,43 @@
+# find_package(dextro-iot CONFIG [COMPONENTS ota]): dextro::iot e, com o
+# componente ota, dextro::iot-ota — os mesmos alvos do uso por subdiretório.
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+set(DEXTRO_IOT_WITH_OTA @DEXTRO_IOT_WITH_OTA@)
+set(DEXTRO_IOT_BUNDLED_JSON @DEXTRO_IOT_BUNDLED_JSON@)
+
+# As libs são estáticas: as dependências privadas entram no link de quem consome.
+find_dependency(OpenSSL 3)
+find_dependency(Threads)
+if(NOT DEXTRO_IOT_BUNDLED_JSON)
+    find_dependency(nlohmann_json 3.2)
+endif()
+if(DEXTRO_IOT_WITH_OTA)
+    find_dependency(CURL)
+endif()
+
+include(${CMAKE_CURRENT_LIST_DIR}/dextro-iot-targets.cmake)
+
+foreach(_dextro_iot_comp IN LISTS ${CMAKE_FIND_PACKAGE_NAME}_FIND_COMPONENTS)
+    if(_dextro_iot_comp STREQUAL "ota")
+        if(DEXTRO_IOT_WITH_OTA)
+            set(${CMAKE_FIND_PACKAGE_NAME}_ota_FOUND TRUE)
+        else()
+            set(${CMAKE_FIND_PACKAGE_NAME}_ota_FOUND FALSE)
+            if(${CMAKE_FIND_PACKAGE_NAME}_FIND_REQUIRED_ota)
+                set(${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
+                    "a dextro-iot em ${PACKAGE_PREFIX_DIR} foi gerada com DEXTRO_IOT_WITH_OTA=OFF: não tem o componente ota (dextro::iot-ota). Use um pacote gerado com o OTA ligado.")
+            endif()
+        endif()
+    else()
+        set(${CMAKE_FIND_PACKAGE_NAME}_${_dextro_iot_comp}_FOUND FALSE)
+        if(${CMAKE_FIND_PACKAGE_NAME}_FIND_REQUIRED_${_dextro_iot_comp})
+            set(${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
+                "componente desconhecido da dextro-iot: ${_dextro_iot_comp} (há só: ota)")
+        endif()
+    endif()
+endforeach()
+unset(_dextro_iot_comp)
+
+check_required_components(${CMAKE_FIND_PACKAGE_NAME})
